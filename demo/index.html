@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>seasonal-fall — Demo</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: rgba(15, 23, 42, 0.78);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --border: rgba(148, 163, 184, 0.25);
+        --accent: #38bdf8;
+      }
+
+      body.light {
+        --bg: #fafafa;
+        --panel: rgba(255, 255, 255, 0.88);
+        --text: #1e293b;
+        --muted: #64748b;
+        --border: rgba(100, 116, 139, 0.25);
+        --accent: #0284c7;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        transition: background 0.3s ease, color 0.3s ease;
+      }
+
+      .panel {
+        position: relative;
+        z-index: 10;
+        width: min(460px, 100%);
+        padding: 1.5rem;
+        border-radius: 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(12px);
+        display: grid;
+        gap: 1.25rem;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      h1 {
+        font-size: 1.35rem;
+      }
+
+      p {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .group {
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      button {
+        padding: 0.45rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        cursor: pointer;
+        font-size: 0.88rem;
+        transition: all 0.15s ease;
+      }
+
+      button:hover {
+        border-color: var(--accent);
+      }
+
+      button.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+      }
+
+      .sliders {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 0.9rem;
+      }
+
+      label.slider {
+        display: grid;
+        gap: 0.3rem;
+        font-size: 0.88rem;
+      }
+
+      input[type='range'] {
+        accent-color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="panel">
+      <header>
+        <div>
+          <h1>seasonal-fall</h1>
+          <p id="status">Estação: autumn (maple)</p>
+        </div>
+        <button id="themeToggle" type="button">Fundo claro</button>
+      </header>
+
+      <div class="group">
+        <span class="label">Estação</span>
+        <div class="row" id="seasonButtons"></div>
+      </div>
+
+      <div class="sliders">
+        <label class="slider">
+          Quantidade: <strong id="countVal">30</strong>
+          <input id="count" type="range" min="5" max="150" value="30" />
+        </label>
+        <label class="slider">
+          Velocidade (0–10): <strong id="speedVal">2.0</strong>
+          <input id="speed" type="range" min="0.5" max="10" step="0.1" value="2" />
+        </label>
+      </div>
+    </main>
+
+    <script type="module">
+      import { SeasonalFall, SEASON_LIST, SEASON_PRESETS } from '../dist/index.js?v=4';
+
+      const SEASON_LABELS = {
+        spring: 'Primavera',
+        summer: 'Verão',
+        autumn: 'Outono',
+        winter: 'Inverno',
+      };
+
+      let currentSeason = 'autumn';
+
+      const fall = new SeasonalFall({
+        season: currentSeason,
+        zIndex: 1,
+      });
+
+      const statusEl = document.getElementById('status');
+      const seasonButtonsEl = document.getElementById('seasonButtons');
+      const countInput = document.getElementById('count');
+      const speedInput = document.getElementById('speed');
+      const countVal = document.getElementById('countVal');
+      const speedVal = document.getElementById('speedVal');
+      const themeToggle = document.getElementById('themeToggle');
+
+      function updateStatus() {
+        const preset = SEASON_PRESETS[currentSeason];
+        const shapeNames = preset.variants.map((v) => v.shape).join(' + ');
+        statusEl.textContent = `Estação: ${SEASON_LABELS[currentSeason]} (${shapeNames})`;
+      }
+
+      for (const season of SEASON_LIST) {
+        const btn = document.createElement('button');
+        btn.textContent = SEASON_LABELS[season];
+        btn.className = season === currentSeason ? 'active' : '';
+        btn.addEventListener('click', () => {
+          currentSeason = season;
+          [...seasonButtonsEl.children].forEach((b) => b.classList.toggle('active', b === btn));
+
+          const preset = SEASON_PRESETS[season];
+          countInput.value = String(preset.count);
+          countVal.textContent = String(preset.count);
+          speedInput.value = String(preset.speed);
+          speedVal.textContent = preset.speed.toFixed(1);
+
+          fall.update({
+            season,
+            count: preset.count,
+            speed: preset.speed,
+          });
+          updateStatus();
+        });
+        seasonButtonsEl.appendChild(btn);
+      }
+
+      countInput.addEventListener('input', () => {
+        const value = Number(countInput.value);
+        countVal.textContent = String(value);
+        fall.update({ count: value });
+      });
+
+      speedInput.addEventListener('input', () => {
+        const value = Number(speedInput.value);
+        speedVal.textContent = value.toFixed(1);
+        fall.update({ speed: value });
+      });
+
+      themeToggle.addEventListener('click', () => {
+        const isLight = document.body.classList.toggle('light');
+        themeToggle.textContent = isLight ? 'Fundo escuro' : 'Fundo claro';
+      });
+
+      updateStatus();
+    </script>
+  </body>
+</html>
